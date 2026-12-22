@@ -214,16 +214,26 @@ function readinessCopy(v){
 }
 
 async function loadChapter(ch){
-  try{
-    const res=await fetch(ch.file,{cache:"no-store"});
-    if(!res.ok) throw new Error(`${res.status}`);
-    const data=await res.json();
-    if(!Array.isArray(data.questions)) throw new Error("Invalid question file");
-    return data.questions.map(q=>({...q,chapterId:ch.id,chapterTitle:ch.title}));
-  }catch(err){
-    console.error(`Could not load ${ch.file}`,err);
-    return [];
+  const sources = [
+    `${ch.file}?v=9`,
+    `https://raw.githubusercontent.com/Maya200205/Quiz-applied-JMR/main/${ch.file}?v=9`
+  ];
+
+  for(const source of sources){
+    try{
+      const res = await fetch(source,{cache:"no-store"});
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if(!Array.isArray(data.questions)) throw new Error("Invalid question file");
+      console.log(`Loaded ${ch.id}: ${data.questions.length} questions from ${source}`);
+      return data.questions.map(q=>({...q,chapterId:ch.id,chapterTitle:ch.title}));
+    }catch(err){
+      console.warn(`Could not load ${ch.id} from ${source}`,err);
+    }
   }
+
+  console.error(`Could not load ${ch.file} from any source`);
+  return [];
 }
 
 async function init(){
